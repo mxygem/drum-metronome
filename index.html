@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drum Rudiment Metronome Widescreen</title>
+  <style>
+    :root {
+      --bg: #0f1214;
+      --surface: #15191d;
+      --surface-2: #1b2126;
+      --surface-3: #232b31;
+      --text: #edf2f5;
+      --muted: #acb6bb;
+      --accent: #2ac2a7;
+      --accent-2: #7de5d2;
+      --warning: #ffb454;
+      --danger: #ff6b6b;
+      --line: #334149;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 10px 30px rgba(0,0,0,.28);
+      --font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 85% 10%, rgba(42,194,167,.16), transparent 22%),
+        radial-gradient(circle at 10% 100%, rgba(125,229,210,.08), transparent 26%),
+        linear-gradient(180deg, #0d1012, #13181c 40%, #0f1214);
+    }
+    button, input, select, textarea { font: inherit; }
+    .app {
+      max-width: 1820px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 16px;
+      min-height: 100vh;
+      grid-template-rows: auto 1fr auto;
+    }
+    .panel {
+      background: rgba(21,25,29,.94);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      min-width: 0;
+    }
+    .header {
+      display: grid;
+      grid-template-columns: 1.4fr .8fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .title-block {
+      display: grid;
+      gap: 12px;
+    }
+    h1, h2, h3 { margin: 0; }
+    h1 { font-size: clamp(2rem, 3vw, 3.25rem); line-height: 1; }
+    h2 { font-size: 1.15rem; margin-bottom: 10px; }
+    h3 { font-size: 1rem; color: var(--accent-2); }
+    p { margin: 0; color: var(--muted); }
+    .tiny { color: var(--muted); font-size: .88rem; }
+    .pill-row, .btn-row, .workout-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill, .badge {
+      border-radius: 999px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      background: #101418;
+      color: var(--muted);
+      font-size: .82rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge { background: rgba(42,194,167,.12); color: var(--accent-2); }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 10px;
+    }
+    .kpi {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      padding: 12px;
+    }
+    .kpi strong { display: block; margin-top: 4px; font-size: 1.3rem; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 420px minmax(0, 1fr) 430px;
+      gap: 16px;
+      min-height: 0;
+    }
+    .column {
+      display: grid;
+      gap: 16px;
+      min-height: 0;
+      align-content: start;
+    }
+    .scroll-panel {
+      overflow: auto;
+      max-height: calc(100vh - 255px);
+      padding-right: 4px;
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 10px;
+    }
+    .field { display: grid; gap: 6px; }
+    .field label { color: var(--muted); font-size: .9rem; }
+    input, select, textarea {
+      width: 100%;
+      background: #0f1316;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    input[type="range"] { padding: 0; }
+    textarea { min-height: 84px; resize: vertical; }
+    button {
+      min-height: 42px;
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform .12s ease, background .2s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    button.primary { background: var(--accent); color: #041311; font-weight: 700; }
+    button.warn { background: var(--warning); color: #281500; font-weight: 700; }
+    button.ghost { background: transparent; border: 1px solid var(--line); }
+    button.small { min-height: 34px; padding: 7px 11px; border-radius: 10px; }
+
+    .tempo-display {
+      display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px;
+    }
+    .tempo-display strong { font-size: clamp(2.6rem, 5vw, 4.6rem); line-height: .95; }
+    .lights { display: flex; gap: 8px; margin-top: 14px; }
+    .light {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #283038; border: 1px solid #48545d;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,.03);
+    }
+    .light.active { background: var(--accent); box-shadow: 0 0 16px rgba(42,194,167,.55); }
+    .light.accent { background: var(--warning); box-shadow: 0 0 16px rgba(255,180,84,.5); }
+    .status {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #101519;
+      color: var(--muted);
+    }
+    .meter { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-top: 12px; }
+    .bar {
+      height: 12px; border-radius: 999px; overflow: hidden;
+      background: #0e1114; border: 1px solid var(--line);
+    }
+    .bar > span {
+      display: block; height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .18s linear;
+    }
+    .rudiment-list, .workout-list, .suggestions { display: grid; gap: 10px; }
+    .rudiment-card, .workout-step, .suggestion {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface-2);
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .workout-step.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(42,194,167,.22) inset; }
+    .rudiment-top {
+      display: flex; justify-content: space-between; align-items: start; gap: 10px;
+    }
+    .stickings, .countline {
+      font-family: var(--mono);
+      background: #0f1316;
+      border: 1px solid #283038;
+      border-radius: 10px;
+      padding: 8px 10px;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+    .notation {
+      display: grid;
+      gap: 6px;
+      border-radius: 12px;
+      border: 1px solid #283038;
+      background: #0f1316;
+      padding: 10px;
+    }
+    .staff { position: relative; padding-top: 8px; }
+    .staff-lines {
+      position: absolute; inset: 14px 0 20px 0;
+      background: repeating-linear-gradient(to bottom, transparent 0 9px, rgba(202,214,220,.62) 9px 10px);
+      opacity: .7;
+      pointer-events: none;
+    }
+    .notes {
+      position: relative;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(22px,1fr);
+      gap: 6px;
+      align-items: end;
+      min-height: 84px;
+      padding: 0 4px;
+    }
+    .note {
+      position: relative;
+      height: 78px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .note .head {
+      width: 14px; height: 10px; border-radius: 50%; transform: rotate(-18deg);
+      position: absolute; bottom: 34px; background: currentColor;
+    }
+    .note .stem {
+      width: 2px; height: 31px; background: currentColor;
+      position: absolute; bottom: 42px; left: calc(50% + 5px);
+    }
+    .note.accented .head { background: var(--warning); }
+    .note.grace .head { width: 10px; height: 7px; bottom: 28px; opacity: .85; }
+    .note.grace .stem { height: 19px; bottom: 34px; left: calc(50% + 4px); }
+    .note .label {
+      position: absolute; bottom: 0; font-size: .73rem; font-family: var(--mono); color: var(--muted);
+    }
+    .footer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 1500px) {
+      .workspace { grid-template-columns: 370px minmax(0, 1fr) 390px; }
+    }
+    @media (max-width: 1220px) {
+      .header, .workspace, .footer { grid-template-columns: 1fr; }
+      .scroll-panel { max-height: none; }
+    }
+    @media (max-width: 760px) {
+      .app { padding: 12px; }
+      .field-grid, .kpis { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="header">
+      <div class="panel title-block">
+        <div>
+          <h1>Drum Rudiment Metronome</h1>
+          <p>Single-file browser practice tool built for pad and kit sessions, with audible swing, common rudiments, compact sheet-style notation, and focused workouts.</p>
+        </div>
+        <div class="pill-row">
+          <span class="pill">Widescreen layout</span>
+          <span class="pill">Working swing feel</span>
+          <span class="pill">Rudiment library</span>
+          <span class="pill">Workout builder</span>
+          <span class="pill">Practice suggestions</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span class="tiny">Rudiments</span><strong id="rudimentCount">0</strong></div>
+          <div class="kpi"><span class="tiny">Workout steps</span><strong id="workoutCount">0</strong></div>
+          <div class="kpi"><span class="tiny">Current BPM</span><strong id="heroTempo">90</strong></div>
+          <div class="kpi"><span class="tiny">Selected</span><strong id="heroMode" style="font-size:1rem">Singles</strong></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Session flow</h2>
+        <div class="suggestions">
+          <div class="suggestion">1. Pick a rudiment or load a suggestion.</div>
+          <div class="suggestion">2. Use eighth-note subdivision to hear swing clearly.</div>
+          <div class="suggestion">3. Build a routine around speed, rebound, flams, or drag control.</div>
+          <div class="suggestion">4. Move the pattern from pad to snare, then around the kit.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="column">
+        <div class="panel">
+          <h2>Metronome</h2>
+          <div class="tempo-display"><strong id="tempoValue">90</strong><span>BPM</span></div>
+          <div class="field">
+            <label for="tempo">Tempo</label>
+            <input id="tempo" type="range" min="30" max="240" step="1" value="90" />
+          </div>
+          <div class="field-grid" style="margin-top:10px;">
+            <div class="field">
+              <label for="tempoNumber">Exact BPM</label>
+              <input id="tempoNumber" type="number" min="30" max="240" value="90" />
+            </div>
+            <div class="field">
+              <label for="volume">Volume</label>
+              <input id="volume" type="range" min="0" max="1" step="0.01" value="0.75" />
+            </div>
+            <div class="field">
+              <label for="meterTop">Beats per bar</label>
+              <select id="meterTop">
+                <option>2</option>
+                <option selected>4</option>
+                <option>3</option>
+                <option>5</option>
+                <option>6</option>
+                <option>7</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="subdivision">Subdivision</label>
+              <select id="subdivision">
+                <option value="1">Quarter notes</option>
+                <option value="2">Eighth notes</option>
+                <option value="3">Triplets</option>
+                <option value="4" selected>Sixteenth notes</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="swing">Swing feel</label>
+              <select id="swing">
+                <option value="0">Straight</option>
+                <option value="0.18">Light swing</option>
+                <option value="0.32">Medium swing</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="voice">Click tone</label>
+              <select id="voice">
+                <option value="beep">Beep</option>
+                <option value="wood">Woodblock</option>
+                <option value="tick">Tick</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:12px;">
+            <button class="primary" id="startBtn">Start</button>
+            <button id="tapBtn">Tap tempo</button>
+            <button id="plus5">+5 BPM</button>
+            <button id="minus5">-5 BPM</button>
+            <button class="ghost" id="muteAccentBtn">Accent on 1: On</button>
+          </div>
+          <div class="lights" id="beatLights"></div>
+          <div class="meter">
+            <div class="bar"><span id="progressBar"></span></div>
+            <div class="tiny" id="beatReadout">Beat 1</div>
+          </div>
+          <div class="status" id="statusBox">Ready. For audible swing, set subdivision to eighth notes, then choose Light or Medium swing.</div>
+        </div>
+
+        <div class="panel">
+          <h2>Workout builder</h2>
+          <div class="field-grid">
+            <div class="field">
+              <label for="stepRudiment">Rudiment</label>
+              <select id="stepRudiment"></select>
+            </div>
+            <div class="field">
+              <label for="stepBpm">Step BPM</label>
+              <input id="stepBpm" type="number" min="30" max="240" value="80" />
+            </div>
+            <div class="field">
+              <label for="stepMinutes">Minutes</label>
+              <input id="stepMinutes" type="number" min="1" max="60" value="3" />
+            </div>
+            <div class="field">
+              <label for="stepNotes">Focus</label>
+              <input id="stepNotes" type="text" value="Even strokes and relaxed rebound" />
+            </div>
+          </div>
+          <div class="workout-actions" style="margin-top:12px;">
+            <button class="primary" id="addStepBtn">Add step</button>
+            <button id="runWorkoutBtn">Run workout</button>
+            <button class="ghost" id="clearWorkoutBtn">Clear</button>
+          </div>
+          <div class="status" id="workoutStatus">No workout running.</div>
+          <div class="workout-list" id="workoutList" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div class="column">
+        <div class="panel">
+          <h2>Selected rudiment</h2>
+          <div id="selectedRudiment"></div>
+        </div>
+        <div class="panel scroll-panel">
+          <h2>Rudiments</h2>
+          <p style="margin-bottom:10px;">Core rolls, diddles, flams, and drags for daily practice.</p>
+          <div class="rudiment-list" id="rudimentList"></div>
+        </div>
+      </div>
+
+      <div class="column">
+        <div class="panel scroll-panel">
+          <h2>Workout suggestions</h2>
+          <div class="suggestions" id="suggestions"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="footer">
+      <div class="panel">
+        <h2>Practice notes</h2>
+        <div class="suggestions">
+          <div class="suggestion">Open-close-open works well for almost every rudiment: start relaxed, accelerate only while staying clean, then return to the opening tempo.</div>
+          <div class="suggestion">For accented patterns, match stick height to the sound, low taps and stronger full-stroke accents.</div>
+          <div class="suggestion">For flams and drags, exaggerate spacing at slow tempos so the grace notes do not blur together.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Notation note</h2>
+        <p>The notation in this file is a compact visual practice aid that shows sticking order, accents, and grace-note placement, so it is easy to use while practicing without needing a separate PDF.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const rudiments = [
+      { id: 'single-stroke-roll', name: 'Single Stroke Roll', family: 'Roll', level: 'Foundation', sticking: ['R','L','R','L','R','L','R','L'], count: ['1','e','&','a','2','e','&','a'], accents: [0,4], notes: 'Build timing, hand-to-hand balance, and endurance. Start here for speed and control.' },
+      { id: 'double-stroke-roll', name: 'Double Stroke Open Roll', family: 'Roll', level: 'Foundation', sticking: ['R','R','L','L','R','R','L','L'], count: ['1','e','&','a','2','e','&','a'], accents: [0,4], notes: 'Focus on rebound and equal second notes; avoid squeezing the diddles.' },
+      { id: 'five-stroke-roll', name: 'Five Stroke Roll', family: 'Roll', level: 'Core', sticking: ['R','R','L','L','R','L','L','R','R','L'], count: ['1','e','&','a','2','3','e','&','a','4'], accents: [4,9], notes: 'Classic short roll resolution. Keep the release note clear and accented.' },
+      { id: 'single-paradiddle', name: 'Single Paradiddle', family: 'Diddle', level: 'Foundation', sticking: ['R','L','R','R','L','R','L','L'], count: ['1','e','&','a','2','e','&','a'], accents: [0,4], notes: 'Great for lead-hand switching, accent control, and groove vocabulary.' },
+      { id: 'double-paradiddle', name: 'Double Paradiddle', family: 'Diddle', level: 'Core', sticking: ['R','L','R','L','R','R','L','R','L','R','L','L'], count: ['1','&','2','&','3','&','4','&','5','&','6','&'], accents: [0,6], notes: 'Useful for triplet-based movement and phrasing around the kit.' },
+      { id: 'paradiddle-diddle', name: 'Single Paradiddle-diddle', family: 'Diddle', level: 'Core', sticking: ['R','L','R','R','L','L','L','R','L','L','R','R'], count: ['1','trip','let','2','trip','let','3','trip','let','4','trip','let'], accents: [0,6], notes: 'Excellent for jazz ride phrasing, fills, and six-note groupings.' },
+      { id: 'flam', name: 'Flam', family: 'Flam', level: 'Foundation', sticking: ['lR','rL','lR','rL'], count: ['1','2','3','4'], accents: [0,1,2,3], grace: [0,1,2,3], notes: 'The grace note should stay low and close; the primary note speaks clearly.' },
+      { id: 'flam-accent', name: 'Flam Accent', family: 'Flam', level: 'Core', sticking: ['lR','L','R','rL','R','L'], count: ['1','trip','let','2','trip','let'], accents: [0,3], grace: [0,3], notes: 'Strong for triplet phrasing and dynamic shape within a phrase.' },
+      { id: 'flam-tap', name: 'Flam Tap', family: 'Flam', level: 'Core', sticking: ['lR','R','rL','L','lR','R','rL','L'], count: ['1','&','2','&','3','&','4','&'], accents: [0,2,4,6], grace: [0,2,4,6], notes: 'Rebound from the primary stroke should set up the following tap.' },
+      { id: 'drag', name: 'Drag', family: 'Drag', level: 'Foundation', sticking: ['rrL','llR','rrL','llR'], count: ['1','2','3','4'], accents: [0,1,2,3], grace: [0,1,2,3], notes: 'Think of the drag as fast grace notes leading into a strong principal note.' },
+      { id: 'single-drag-tap', name: 'Single Drag Tap', family: 'Drag', level: 'Core', sticking: ['rrL','R','llR','L','rrL','R','llR','L'], count: ['1','&','2','&','3','&','4','&'], accents: [0,2,4,6], grace: [0,2,4,6], notes: 'Keep the drags compact and the taps relaxed instead of hammered.' },
+      { id: 'single-ratamacue', name: 'Single Ratamacue', family: 'Drag', level: 'Challenge', sticking: ['rrL','R','L','rll','L','R'], count: ['1','trip','let','2','trip','let'], accents: [0,3], grace: [0,3], notes: 'A useful bridge between drag vocabulary and more embellished sticking lines.' }
+    ];
+
+    const suggestions = [
+      { title: '10-minute timing reset', summary: 'Singles, doubles, and paradiddles at moderate tempo.', steps: [
+        { rudiment: 'Single Stroke Roll', bpm: 70, minutes: 3, notes: 'Full strokes, centered sound.' },
+        { rudiment: 'Double Stroke Open Roll', bpm: 65, minutes: 3, notes: 'Even diddles and rebound.' },
+        { rudiment: 'Single Paradiddle', bpm: 75, minutes: 4, notes: 'Accent the downbeats without tensing.' }
+      ]},
+      { title: 'Flam focus', summary: 'Grace-note quality and accent shape.', steps: [
+        { rudiment: 'Flam', bpm: 60, minutes: 3, notes: 'Wide flam spacing, low grace notes.' },
+        { rudiment: 'Flam Accent', bpm: 66, minutes: 4, notes: 'Triplet flow and strong accents.' },
+        { rudiment: 'Flam Tap', bpm: 72, minutes: 4, notes: 'Use rebound for the following tap.' }
+      ]},
+      { title: 'Diddle endurance', summary: 'Smooth doubles and lead-hand switching.', steps: [
+        { rudiment: 'Double Stroke Open Roll', bpm: 72, minutes: 4, notes: 'Match note lengths and heights.' },
+        { rudiment: 'Single Paradiddle', bpm: 84, minutes: 4, notes: 'Alternate lead cleanly.' },
+        { rudiment: 'Single Paradiddle-diddle', bpm: 78, minutes: 4, notes: 'Triplet flow, loose wrists.' }
+      ]},
+      { title: 'Marching-style drag control', summary: 'Tight grace notes with clean primary accents.', steps: [
+        { rudiment: 'Drag', bpm: 58, minutes: 3, notes: 'Keep drags compact and low.' },
+        { rudiment: 'Single Drag Tap', bpm: 62, minutes: 4, notes: 'Do not rush the taps.' },
+        { rudiment: 'Single Ratamacue', bpm: 66, minutes: 5, notes: 'Triplet phrasing with controlled drags.' }
+      ]}
+    ];
+
+    const els = {
+      tempo: document.getElementById('tempo'), tempoNumber: document.getElementById('tempoNumber'), tempoValue: document.getElementById('tempoValue'),
+      heroTempo: document.getElementById('heroTempo'), heroMode: document.getElementById('heroMode'), volume: document.getElementById('volume'),
+      meterTop: document.getElementById('meterTop'), subdivision: document.getElementById('subdivision'), swing: document.getElementById('swing'),
+      voice: document.getElementById('voice'), startBtn: document.getElementById('startBtn'), tapBtn: document.getElementById('tapBtn'),
+      plus5: document.getElementById('plus5'), minus5: document.getElementById('minus5'), muteAccentBtn: document.getElementById('muteAccentBtn'),
+      beatLights: document.getElementById('beatLights'), progressBar: document.getElementById('progressBar'), beatReadout: document.getElementById('beatReadout'),
+      statusBox: document.getElementById('statusBox'), selectedRudiment: document.getElementById('selectedRudiment'), rudimentList: document.getElementById('rudimentList'),
+      rudimentCount: document.getElementById('rudimentCount'), workoutCount: document.getElementById('workoutCount'), stepRudiment: document.getElementById('stepRudiment'),
+      stepBpm: document.getElementById('stepBpm'), stepMinutes: document.getElementById('stepMinutes'), stepNotes: document.getElementById('stepNotes'),
+      addStepBtn: document.getElementById('addStepBtn'), runWorkoutBtn: document.getElementById('runWorkoutBtn'), clearWorkoutBtn: document.getElementById('clearWorkoutBtn'),
+      workoutList: document.getElementById('workoutList'), workoutStatus: document.getElementById('workoutStatus'), suggestions: document.getElementById('suggestions')
+    };
+
+    let selected = rudiments[0];
+    let accentOnOne = true;
+    let isRunning = false;
+    let audioCtx = null;
+    let schedulerTimer = null;
+    let nextPulseAt = 0;
+    let lookaheadMs = 25;
+    let scheduleWindow = 0.12;
+    let currentBeat = 0;
+    let currentSub = 0;
+    let tapTimes = [];
+    let workout = [];
+    let workoutIndex = -1;
+    let workoutCountdown = null;
+    let stepEndsAt = null;
+
+    function getTempo() { return Math.max(30, Math.min(240, Number(els.tempo.value) || 90)); }
+    function getMeter() { return Number(els.meterTop.value) || 4; }
+    function getSubdivision() { return Number(els.subdivision.value) || 4; }
+    function getSwing() { return Number(els.swing.value) || 0; }
+    function getVolume() { return Number(els.volume.value) || 0.75; }
+
+    function syncTempo(v) {
+      const value = Math.max(30, Math.min(240, Number(v) || 90));
+      els.tempo.value = value;
+      els.tempoNumber.value = value;
+      els.tempoValue.textContent = value;
+      els.heroTempo.textContent = value;
+      if (isRunning) restartMetronome();
+    }
+
+    function buildBeatLights() {
+      const top = getMeter();
+      els.beatLights.innerHTML = '';
+      for (let i = 0; i < top; i++) {
+        const div = document.createElement('div');
+        div.className = 'light';
+        els.beatLights.appendChild(div);
+      }
+      updateLights(0);
+    }
+
+    function updateLights(beat) {
+      [...els.beatLights.children].forEach((el, i) => {
+        el.className = 'light';
+        if (i === beat) el.classList.add('active');
+        if (accentOnOne && i === 0 && i === beat) el.classList.add('accent');
+      });
+      els.beatReadout.textContent = `Beat ${beat + 1}`;
+      els.progressBar.style.width = `${((beat + 1) / getMeter()) * 100}%`;
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function clickSound(isAccent, when) {
+      ensureAudio();
+      const now = when ?? audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const voice = els.voice.value;
+      const freq = voice === 'wood' ? (isAccent ? 1480 : 980) : voice === 'tick' ? (isAccent ? 2200 : 1600) : (isAccent ? 1760 : 1200);
+      osc.type = voice === 'wood' ? 'triangle' : 'square';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime((isAccent ? 0.28 : 0.18) * getVolume(), now + 0.001);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (voice === 'wood' ? 0.06 : 0.035));
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    }
+
+    function getNextIntervalMs(beat, sub) {
+      const bpm = getTempo();
+      const subdiv = getSubdivision();
+      const swing = getSwing();
+      const beatMs = 60000 / bpm;
+      const subMs = beatMs / subdiv;
+      if (subdiv === 2 && swing > 0) {
+        return sub === 0
+          ? (beatMs * (1 / 2 + swing / 2))
+          : (beatMs * (1 / 2 - swing / 2));
+      }
+      return subMs;
+    }
+
+    function scheduleOnePulse(when) {
+      const isAccent = currentSub === 0 && currentBeat === 0 && accentOnOne;
+      const isQuarter = currentSub === 0;
+      if (currentSub === 0 || getSubdivision() > 1) clickSound(isAccent || (isQuarter && !accentOnOne), when);
+      if (currentSub === 0) {
+        const beatForUi = currentBeat;
+        const delay = Math.max(0, (when - audioCtx.currentTime) * 1000);
+        setTimeout(() => updateLights(beatForUi), delay);
+      }
+      const nextMs = getNextIntervalMs(currentBeat, currentSub);
+      currentSub++;
+      if (currentSub >= getSubdivision()) {
+        currentSub = 0;
+        currentBeat = (currentBeat + 1) % getMeter();
+      }
+      nextPulseAt += nextMs / 1000;
+    }
+
+    function schedulerLoop() {
+      if (!isRunning) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      while (nextPulseAt < audioCtx.currentTime + scheduleWindow) {
+        scheduleOnePulse(nextPulseAt);
+      }
+      schedulerTimer = setTimeout(schedulerLoop, lookaheadMs);
+    }
+
+    function startMetronome() {
+      if (isRunning) return;
+      ensureAudio();
+      if (!audioCtx) {
+        els.statusBox.textContent = 'Unable to start audio in this browser context.';
+        return;
+      }
+      isRunning = true;
+      currentBeat = 0;
+      currentSub = 0;
+      nextPulseAt = audioCtx.currentTime + 0.05;
+      schedulerLoop();
+      els.startBtn.textContent = 'Stop';
+      els.startBtn.classList.add('warn');
+      const feel = getSubdivision() === 2 && getSwing() > 0 ? ` with ${els.swing.options[els.swing.selectedIndex].text.toLowerCase()}` : '';
+      els.statusBox.textContent = `Running ${selected.name} at ${getTempo()} BPM${feel}.`;
+    }
+
+    function stopMetronome() {
+      isRunning = false;
+      clearTimeout(schedulerTimer);
+      schedulerTimer = null;
+      els.startBtn.textContent = 'Start';
+      els.startBtn.classList.remove('warn');
+      updateLights(0);
+      els.progressBar.style.width = '0%';
+      els.statusBox.textContent = 'Stopped.';
+    }
+
+    function restartMetronome() {
+      if (!isRunning) return;
+      ensureAudio();
+      clearTimeout(schedulerTimer);
+      schedulerTimer = null;
+      currentBeat = 0;
+      currentSub = 0;
+      nextPulseAt = audioCtx.currentTime + 0.05;
+      schedulerLoop();
+      const feel = getSubdivision() === 2 && getSwing() > 0 ? ` and ${els.swing.options[els.swing.selectedIndex].text.toLowerCase()}` : '';
+      els.statusBox.textContent = `Updated to ${getTempo()} BPM for ${selected.name}${feel}.`;
+    }
+
+    function tokenToMarkup(token, accented, isGrace) {
+      return `<div class="note ${accented ? 'accented' : ''} ${isGrace ? 'grace' : ''}"><div class="head"></div><div class="stem"></div><div class="label">${token}</div></div>`;
+    }
+
+    function renderNotation(r) {
+      const items = r.sticking.map((token, index) => tokenToMarkup(token, (r.accents || []).includes(index), (r.grace || []).includes(index))).join('');
+      return `<div class="notation"><div class="staff"><div class="staff-lines"></div><div class="notes">${items}</div></div><div class="countline">Count: ${r.count.join('  ')}</div></div>`;
+    }
+
+    function renderSelected() {
+      els.heroMode.textContent = selected.name.replace(/ Roll| Open Roll/g, '').slice(0, 18) || selected.name;
+      els.selectedRudiment.innerHTML = `
+        <div class="rudiment-card">
+          <div class="rudiment-top">
+            <div>
+              <h3>${selected.name}</h3>
+              <div class="pill-row" style="margin-top:8px;"><span class="badge">${selected.family}</span><span class="badge">${selected.level}</span></div>
+            </div>
+            <button class="small primary" onclick="applyRudimentTempo('${selected.id}')">Load</button>
+          </div>
+          <div class="stickings">Sticking: ${selected.sticking.join('  ')}</div>
+          ${renderNotation(selected)}
+          <p>${selected.notes}</p>
+        </div>
+      `;
+    }
+
+    window.applyRudimentTempo = function(id) {
+      const found = rudiments.find(r => r.id === id);
+      if (!found) return;
+      selected = found;
+      renderSelected();
+      els.statusBox.textContent = `Loaded ${found.name}.`;
+    };
+
+    function renderRudiments() {
+      els.rudimentList.innerHTML = rudiments.map(r => `
+        <div class="rudiment-card">
+          <div class="rudiment-top">
+            <div>
+              <strong>${r.name}</strong>
+              <div class="pill-row" style="margin-top:8px;"><span class="badge">${r.family}</span><span class="badge">${r.level}</span></div>
+            </div>
+            <button class="small" data-rudiment="${r.id}">Select</button>
+          </div>
+          <div class="stickings">${r.sticking.join('  ')}</div>
+          ${renderNotation(r)}
+          <div class="tiny">${r.notes}</div>
+        </div>
+      `).join('');
+      [...els.rudimentList.querySelectorAll('[data-rudiment]')].forEach(btn => {
+        btn.addEventListener('click', () => {
+          selected = rudiments.find(r => r.id === btn.dataset.rudiment) || rudiments[0];
+          renderSelected();
+          els.statusBox.textContent = `Selected ${selected.name}.`;
+        });
+      });
+      els.rudimentCount.textContent = rudiments.length;
+    }
+
+    function populateWorkoutSelect() {
+      els.stepRudiment.innerHTML = rudiments.map(r => `<option>${r.name}</option>`).join('');
+    }
+
+    function renderWorkout() {
+      els.workoutCount.textContent = workout.length;
+      if (!workout.length) {
+        els.workoutList.innerHTML = '<div class="suggestion">No steps yet. Add one manually or load a suggested routine.</div>';
+        return;
+      }
+      els.workoutList.innerHTML = workout.map((step, index) => `
+        <div class="workout-step ${index === workoutIndex ? 'active' : ''}">
+          <strong>${index + 1}. ${step.rudiment}</strong>
+          <div class="tiny">${step.minutes} min at ${step.bpm} BPM</div>
+          <div class="tiny">Focus: ${step.notes}</div>
+          <div class="btn-row">
+            <button class="small" onclick="loadWorkoutStep(${index})">Load</button>
+            <button class="small" onclick="removeWorkoutStep(${index})">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.loadWorkoutStep = function(index) {
+      const step = workout[index];
+      if (!step) return;
+      const found = rudiments.find(r => r.name === step.rudiment);
+      if (found) selected = found;
+      syncTempo(step.bpm);
+      renderSelected();
+      els.statusBox.textContent = `Loaded workout step ${index + 1}: ${step.rudiment}.`;
+    };
+
+    window.removeWorkoutStep = function(index) {
+      workout.splice(index, 1);
+      if (workoutIndex >= workout.length) workoutIndex = workout.length - 1;
+      renderWorkout();
+    };
+
+    function addWorkoutStep(step) {
+      workout.push(step || {
+        rudiment: els.stepRudiment.value,
+        bpm: Number(els.stepBpm.value) || 80,
+        minutes: Number(els.stepMinutes.value) || 3,
+        notes: els.stepNotes.value.trim() || 'Focus on consistency'
+      });
+      renderWorkout();
+    }
+
+    function stopWorkoutRunner() {
+      clearInterval(workoutCountdown);
+      workoutCountdown = null;
+      workoutIndex = -1;
+      stepEndsAt = null;
+      renderWorkout();
+      els.workoutStatus.textContent = 'No workout running.';
+    }
+
+    function runWorkout() {
+      if (!workout.length) {
+        els.workoutStatus.textContent = 'Add at least one step first.';
+        return;
+      }
+      stopWorkoutRunner();
+      let index = 0;
+      const loadStep = () => {
+        if (index >= workout.length) {
+          clearInterval(workoutCountdown);
+          workoutCountdown = null;
+          workoutIndex = -1;
+          stepEndsAt = null;
+          renderWorkout();
+          els.workoutStatus.textContent = 'Workout complete. Nice work.';
+          return;
+        }
+        workoutIndex = index;
+        const step = workout[index];
+        const found = rudiments.find(r => r.name === step.rudiment);
+        if (found) selected = found;
+        syncTempo(step.bpm);
+        renderSelected();
+        renderWorkout();
+        stepEndsAt = Date.now() + step.minutes * 60000;
+        els.workoutStatus.textContent = `Step ${index + 1}/${workout.length}: ${step.rudiment} at ${step.bpm} BPM.`;
+        if (!isRunning) startMetronome();
+      };
+      loadStep();
+      workoutCountdown = setInterval(() => {
+        if (!stepEndsAt) return;
+        const remaining = Math.max(0, stepEndsAt - Date.now());
+        const secs = Math.ceil(remaining / 1000);
+        els.workoutStatus.textContent = `Step ${index + 1}/${workout.length}: ${workout[index].rudiment} at ${workout[index].bpm} BPM · ${secs}s left.`;
+        if (remaining <= 0) {
+          index += 1;
+          loadStep();
+        }
+      }, 250);
+    }
+
+    function renderSuggestions() {
+      els.suggestions.innerHTML = suggestions.map((s, i) => `
+        <div class="suggestion">
+          <strong>${s.title}</strong>
+          <div class="tiny">${s.summary}</div>
+          <div class="tiny">${s.steps.map(step => `${step.rudiment} ${step.bpm} BPM for ${step.minutes} min`).join(' · ')}</div>
+          <div class="btn-row" style="margin-top:8px;"><button class="small primary" data-suggestion="${i}">Load suggestion</button></div>
+        </div>
+      `).join('');
+      [...els.suggestions.querySelectorAll('[data-suggestion]')].forEach(btn => {
+        btn.addEventListener('click', () => {
+          const plan = suggestions[Number(btn.dataset.suggestion)];
+          workout = plan.steps.map(step => ({ ...step }));
+          renderWorkout();
+          els.workoutStatus.textContent = `Loaded workout: ${plan.title}.`;
+        });
+      });
+    }
+
+    function tapTempo() {
+      const now = Date.now();
+      tapTimes.push(now);
+      if (tapTimes.length > 6) tapTimes.shift();
+      if (tapTimes.length >= 2) {
+        const intervals = tapTimes.slice(1).map((t, i) => t - tapTimes[i]);
+        const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+        const bpm = Math.round(60000 / avg);
+        if (bpm >= 30 && bpm <= 240) syncTempo(bpm);
+      }
+      els.statusBox.textContent = 'Tap tempo captured.';
+    }
+
+    els.tempo.addEventListener('input', e => syncTempo(e.target.value));
+    els.tempoNumber.addEventListener('input', e => syncTempo(e.target.value));
+    els.meterTop.addEventListener('change', () => { buildBeatLights(); restartMetronome(); });
+    els.subdivision.addEventListener('change', restartMetronome);
+    els.swing.addEventListener('change', restartMetronome);
+    els.voice.addEventListener('change', restartMetronome);
+    els.startBtn.addEventListener('click', () => isRunning ? stopMetronome() : startMetronome());
+    els.tapBtn.addEventListener('click', tapTempo);
+    els.plus5.addEventListener('click', () => syncTempo(getTempo() + 5));
+    els.minus5.addEventListener('click', () => syncTempo(getTempo() - 5));
+    els.muteAccentBtn.addEventListener('click', () => {
+      accentOnOne = !accentOnOne;
+      els.muteAccentBtn.textContent = `Accent on 1: ${accentOnOne ? 'On' : 'Off'}`;
+    });
+    els.addStepBtn.addEventListener('click', () => addWorkoutStep());
+    els.clearWorkoutBtn.addEventListener('click', () => { stopWorkoutRunner(); workout = []; renderWorkout(); });
+    els.runWorkoutBtn.addEventListener('click', runWorkout);
+
+    renderRudiments();
+    populateWorkoutSelect();
+    buildBeatLights();
+    renderSelected();
+    renderWorkout();
+    renderSuggestions();
+    syncTempo(90);
+  </script>
+</body>
+</html>
